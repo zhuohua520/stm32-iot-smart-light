@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STM32 IoT 智能灯控系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <h1>💡 STM32 IoT 智能灯控</h1>
+            <div class="header-status">
+                <span class="connection-status" id="connectionStatus">
+                    <span class="dot" id="connDot"></span>
+                    <span id="connText">连接中...</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <aside class="sidebar">
+            <h2>设备列表</h2>
+            <div class="device-list" id="deviceList">
+                <div class="loading">加载中...</div>
+            </div>
+            <div class="sidebar-actions">
+                <button id="refreshBtn" class="btn btn-secondary" onclick="refreshDevices()">🔄 刷新</button>
+            </div>
+        </aside>
+
+        <section class="main-content">
+            <div id="deviceDetail" class="device-detail hidden">
+                <div class="detail-header">
+                    <h2 id="detailTitle">设备详情</h2>
+                    <span class="device-badge" id="detailStatus">离线</span>
+                </div>
+
+                <div class="detail-info">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>设备 ID</label>
+                            <span id="detailId">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>WiFi 信号</label>
+                            <span id="detailRssi">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>最后在线</label>
+                            <span id="detailLastSeen">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>MQTT 连接</label>
+                            <span id="detailMqtt">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="led-controls">
+                    <h3>LED 控制</h3>
+                    <div class="led-grid" id="ledGrid">
+                        <!-- LED controls rendered by JS -->
+                    </div>
+                </div>
+
+                <div class="device-logs">
+                    <h3>最近日志</h3>
+                    <div class="log-list" id="logList">
+                        <div class="log-empty">暂无日志</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="noSelection" class="no-selection">
+                <div class="no-selection-icon">💡</div>
+                <p>选择左侧设备查看和控制</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

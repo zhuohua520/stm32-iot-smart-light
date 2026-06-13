@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # EMQX MQTT Broker
+  emqx:
+    image: emqx/emqx:5.3.0
+    container_name: iot-emqx
+    restart: unless-stopped
+    ports:
+      - "1883:1883"     # MQTT TCP
+      - "8083:8083"     # MQTT WebSocket
+      - "18083:18083"   # EMQX Dashboard
+    environment:
+      EMQX_NODE_NAME: emqx@127.0.0.1
+    volumes:
+      - emqx_data:/opt/emqx/data
+    networks:
+      - iot-network
+
+  # Node.js Backend Server
+  app:
+    build: .
+    container_name: iot-server
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - emqx
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MQTT_URL: mqtt://emqx:1883
+      DB_PATH: /app/data/devices.db
+    volumes:
+      - app_data:/app/data
+    networks:
+      - iot-network
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: iot-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
+    networks:
+      - iot-network
+
+networks:
+  iot-network:
+    driver: bridge
+
+volumes:
+  emqx_data:
+  app_data:

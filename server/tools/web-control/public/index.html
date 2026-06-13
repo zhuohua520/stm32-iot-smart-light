@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STM32 IoT 智能灯 - Web 控制</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            text-align: center;
+            padding: 2rem;
+            max-width: 650px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 1.6rem;
+            margin-bottom: 0.5rem;
+            color: #e94560;
+        }
+        .subtitle {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 2rem;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+        .status-badge.online {
+            background: #1b4332;
+            color: #52b788;
+            border: 1px solid #52b788;
+        }
+        .status-badge.offline {
+            background: #3d0000;
+            color: #e5383b;
+            border: 1px solid #e5383b;
+        }
+        .status-badge.ready {
+            background: #1a3a2a;
+            color: #95d5b2;
+            border: 1px solid #52b788;
+        }
+        .led-grid {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 2rem 0;
+        }
+        .led-card {
+            background: #16213e;
+            border-radius: 16px;
+            padding: 1.5rem;
+            width: 180px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+        .led-card.on {
+            box-shadow: 0 4px 30px rgba(255, 165, 0, 0.3);
+        }
+        .led-label {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.8rem;
+        }
+        .led-symbol {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            background: #333;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .led-symbol.on-red {
+            background: #e94560;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.6);
+        }
+        .led-symbol.on-green {
+            background: #52b788;
+            box-shadow: 0 0 30px rgba(82, 183, 136, 0.6);
+        }
+        .led-state {
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            color: #888;
+        }
+        .led-state.on-text {
+            color: #52b788;
+        }
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+        .btn {
+            padding: 0.5rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 55px;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn-on {
+            background: #52b788;
+            color: #1a1a2e;
+        }
+        .btn-on:hover {
+            background: #40916c;
+        }
+        .btn-off {
+            background: #e5383b;
+            color: white;
+        }
+        .btn-off:hover {
+            background: #ba1a1d;
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .all-controls {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.8rem;
+            justify-content: center;
+        }
+        .btn-all-on {
+            background: #52b788;
+            color: #1a1a2e;
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-all-on:hover {
+            background: #40916c;
+        }
+        .btn-all-off {
+            background: #e5383b;
+            color: white;
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-all-off:hover {
+            background: #ba1a1d;
+        }
+        .connection-status {
+            margin-top: 2rem;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #16213e;
+            color: #e0e0e0;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            border: 1px solid #333;
+            font-size: 0.85rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+        @media (max-width: 480px) {
+            .led-card {
+                width: 100%;
+                max-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>IoT 智能灯</h1>
+        <p class="subtitle">STM32 + ESP8266 · 本地 TCP 直连</p>
+        <div id="connectionBadge" class="status-badge offline">等待设备连接...</div>
+
+        <div class="led-grid">
+            <!-- LED 0 - 红色 (PB0) -->
+            <div class="led-card" id="led0">
+                <div class="led-label">LED 1</div>
+                <div class="led-symbol" id="led0Symbol">●</div>
+                <div class="led-state" id="led0State">未知</div>
+                <div class="btn-group">
+                    <button class="btn btn-on" onclick="setLED(0, 1)">开</button>
+                    <button class="btn btn-off" onclick="setLED(0, 0)">关</button>
+                </div>
+            </div>
+
+            <!-- LED 1 - 绿色 (PB1) -->
+            <div class="led-card" id="led1">
+                <div class="led-label">LED 2</div>
+                <div class="led-symbol" id="led1Symbol">●</div>
+                <div class="led-state" id="led1State">未知</div>
+                <div class="btn-group">
+                    <button class="btn btn-on" onclick="setLED(1, 1)">开</button>
+                    <button class="btn btn-off" onclick="setLED(1, 0)">关</button>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="all-controls">
+            <button class="btn-all-on" onclick="setAll(1)">全部开</button>
+            <button class="btn-all-off" onclick="setAll(0)">全部关</button>
+        </div>
+
+        <div class="connection-status" id="connectionStatus">TCP: 等待设备连接...</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = '';
+        let deviceConnected = false;
+        let pendingRequest = false;
+
+        // ========== API Calls ==========
+
+        async function setLED(id, state) {
+            if (pendingRequest) return;
+            pendingRequest = true;
+            disableButtons(true);
+            try {
+                const res = await fetch(API_BASE + '/api/led/' + id + '/' + state, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    updateLEDUI(id, state);
+                    showToast(data.message);
+                } else {
+                    showToast('失败: ' + (data.error || '未知错误'));
+                }
+            } catch (err) {
+                showToast('网络错误: ' + err.message);
+            } finally {
+                pendingRequest = false;
+                disableButtons(false);
+            }
+        }
+
+        async function setAll(state) {
+            if (pendingRequest) return;
+            pendingRequest = true;
+            disableButtons(true);
+            try {
+                const res = await fetch(API_BASE + '/api/led/all/' + state, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    for (let i = 0; i < 2; i++) {
+                        updateLEDUI(i, state);
+                    }
+                    showToast(data.message);
+                } else {
+                    showToast('失败: ' + (data.error || '未知错误'));
+                }
+            } catch (err) {
+                showToast('网络错误: ' + err.message);
+            } finally {
+                pendingRequest = false;
+                disableButtons(false);
+            }
+        }
+
+        function disableButtons(disabled) {
+            var buttons = document.querySelectorAll('.btn, .btn-all-on, .btn-all-off');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].disabled = disabled;
+            }
+        }
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch(API_BASE + '/api/status');
+                const data = await res.json();
+                deviceConnected = data.deviceConnected;
+                updateConnectionUI(data.serverAlive, data.deviceConnected);
+
+                if (data.ledStates && data.ledStates.length >= 2) {
+                    for (let i = 0; i < 2; i++) {
+                        updateLEDUI(i, data.ledStates[i]);
+                    }
+                }
+            } catch (err) {
+                updateConnectionUI(false, false);
+            }
+        }
+
+        // ========== UI Updates ==========
+
+        var LED_COLORS = ['on-red', 'on-green'];
+
+        function updateLEDUI(id, state) {
+            const card = document.getElementById('led' + id);
+            const symbol = document.getElementById('led' + id + 'Symbol');
+            const stateEl = document.getElementById('led' + id + 'State');
+
+            if (state === 1) {
+                card.classList.add('on');
+                symbol.className = 'led-symbol ' + LED_COLORS[id];
+                stateEl.textContent = '已开启';
+                stateEl.className = 'led-state on-text';
+            } else {
+                card.classList.remove('on');
+                symbol.className = 'led-symbol';
+                stateEl.textContent = '已关闭';
+                stateEl.className = 'led-state';
+            }
+        }
+
+        function updateConnectionUI(serverAlive, deviceConnected) {
+            const badge = document.getElementById('connectionBadge');
+            const status = document.getElementById('connectionStatus');
+
+            if (!serverAlive) {
+                badge.textContent = '服务器离线';
+                badge.className = 'status-badge offline';
+                status.textContent = 'Web 服务器: 未连接';
+            } else if (deviceConnected) {
+                badge.textContent = '设备已连接';
+                badge.className = 'status-badge online';
+                status.textContent = 'TCP: 设备在线 (本地直连, 端口 12345)';
+            } else {
+                badge.textContent = '等待设备';
+                badge.className = 'status-badge ready';
+                status.textContent = 'TCP: 等待设备连接... 确保固件已运行';
+            }
+        }
+
+        // ========== Toast ==========
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(function () { toast.classList.remove('show'); }, 2500);
+        }
+
+        // ========== Polling ==========
+
+        // Fetch status on load
+        fetchStatus();
+
+        // Poll every 3 seconds
+        setInterval(fetchStatus, 3000);
+    </script>
+</body>
+</html>

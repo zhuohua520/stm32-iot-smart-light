@@ -1,0 +1,12 @@
+{
+  "name": "stm32-web-control",
+  "version": "2.0.0",
+  "description": "Web + TCP control panel for STM32 IoT Smart Light (direct TCP, no cloud)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
